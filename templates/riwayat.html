@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Riwayat prediksi{% endblock %}
+{% block content %}
+<section class="card wide">
+  <h1 class="page-h">Riwayat prediksi</h1>
+  {% if data %}
+  <p class="lead">50 prediksi terakhir, terbaru di atas.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Waktu</th>
+      {% for k,(t,u,e) in fields.items() %}<th>{{ t }}</th>{% endfor %}
+      <th>Hasil</th><th>Keyakinan</th>
+    </tr></thead>
+    <tbody>
+    {% for r in data %}
+      <tr>
+        <td>{{ r.waktu }}</td>
+        {% for k in fields %}<td>{{ '%g'|format(r.input[k]) }}</td>{% endfor %}
+        <td><span class="pill">{{ r.hasil }}</span></td><td>{{ r.keyakinan }}%</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="{{ url_for('hapus_riwayat') }}" onsubmit="return confirm('Hapus seluruh riwayat?')">
+    <button class="ghost" type="submit">Hapus semua riwayat</button>
+  </form>
+  {% else %}
+  <div class="empty-state">
+    <div class="emoji big-e">&#128203;</div>
+    <p class="empty-t">Belum ada prediksi</p>
+    <p class="empty">Buka halaman <a href="{{ url_for('index') }}">Prediksi</a> untuk mencoba.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

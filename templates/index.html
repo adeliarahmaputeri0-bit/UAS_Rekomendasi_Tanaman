@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% macro field(key, icon) %}
+  {% set title, unit, ex = fields[key] %}
+  <div class="field {% if key in errors %}has-error{% endif %}">
+    <label for="{{ key }}"><span class="ico">{{ icon }}</span>{{ title }}{% if unit %} <span class="unit">({{ unit }})</span>{% endif %}</label>
+    <input type="text" inputmode="decimal" id="{{ key }}" name="{{ key }}" value="{{ form_values[key] }}" placeholder="mis. {{ ex }}"
+           {% if key in errors %}aria-invalid="true" aria-describedby="e-{{ key }}"{% endif %}>
+    <span class="hint">Rentang data: {{ '%g'|format(ranges[key][0]) }} sampai {{ '%g'|format(ranges[key][1]) }}<span class="u-h"> {{ unit }}</span></span>
+    {% if key in errors %}<span class="err" id="e-{{ key }}">{{ errors[key] }}</span>{% endif %}
+  </div>
+{% endmacro %}
+
+{% block hero %}
+<section class="hero">
+  <div class="hero-in">
+    <p class="eyebrow">Machine Learning &middot; Random Forest</p>
+    <h1>Tanaman apa yang cocok untuk lahanmu?</h1>
+    <p class="lead">Masukkan kondisi tanah dan cuaca, lalu model akan menyebutkan tanaman yang paling sesuai beserta tingkat keyakinannya.</p>
+    <ul class="stats">
+      <li><b>{{ (metrics.accuracy_test * 100)|round(2) }}%</b><span>akurasi uji</span></li>
+      <li><b>{{ metrics.classes|length }}</b><span>jenis tanaman</span></li>
+      <li><b>{{ metrics.n_rows }}</b><span>data latih</span></li>
+    </ul>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <section class="card">
+    <div class="presets">
+      <span>Coba cepat:</span>
+      {% for name in presets %}<button type="button" class="chip" data-preset="{{ name }}">{{ name }}</button>{% endfor %}
+    </div>
+
+    {% if errors %}
+    <div class="alert" role="alert">
+      <strong>Data belum bisa diproses.</strong> Perbaiki {{ errors|length }} isian yang ditandai merah.
+    </div>
+    {% endif %}
+
+    <form method="post" novalidate id="form">
+      <fieldset>
+        <legend>Unsur hara tanah</legend>
+        <div class="grid3">
+          {{ field('N', 'N') }}{{ field('P', 'P') }}{{ field('K', 'K') }}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Cuaca dan kondisi tanah</legend>
+        <div class="grid2">
+          {{ field('temperature', '\U0001F321\uFE0F') }}{{ field('humidity', '\U0001F4A7') }}
+          {{ field('ph', '\u2697\uFE0F') }}{{ field('rainfall', '\U0001F327\uFE0F') }}
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" class="primary">Cari tanaman yang cocok</button>
+        <button type="button" id="reset" class="ghost">Kosongkan</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="card result" aria-live="polite">
+    {% if result %}
+      <p class="small">Tanaman paling cocok</p>
+      <div class="top-res">
+        <div class="emoji">{{ result.utama.emoji }}</div>
+        <div>
+          <p class="big">{{ result.utama.nama }}</p>
+          <p class="conf">Keyakinan model</p>
+        </div>
+        <div class="ring" style="--p: {{ result.utama.persen }}"><span>{{ result.utama.persen }}%</span></div>
+      </div>
+      {% if result.utama.persen < 50 %}
+      <p class="warn">Keyakinan cukup rendah. Kombinasi nilai ini tidak khas untuk satu tanaman, jadi pertimbangkan juga kandidat lain di bawah.</p>
+      {% endif %}
+      <h2>Tiga kandidat teratas</h2>
+      <ol class="bars">
+        {% for t in result.top3 %}
+        <li>
+          <span class="nm">{{ t.emoji }} {{ t.nama }}</span>
+          <span class="bar"><i style="width: {{ t.persen }}%"></i></span>
+          <span class="pc">{{ t.persen }}%</span>
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="note">Tersimpan di halaman <a href="{{ url_for('riwayat') }}">Riwayat</a>.</p>
+    {% else %}
+      <div class="empty-state">
+        <div class="emoji big-e">&#127793;</div>
+        <p class="empty-t">Belum ada hasil</p>
+        <p class="empty">Isi ketujuh kolom, atau pilih salah satu contoh di atas form, lalu tekan <em>Cari tanaman yang cocok</em>.</p>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+
+<script>
+  const presets = {{ presets|tojson }};
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    const v = presets[b.dataset.preset];
+    for (const [k, val] of Object.entries(v)) document.querySelector(`[name="${k}"]`).value = val;
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+  }));
+  document.getElementById('reset').addEventListener('click', () => {
+    document.querySelectorAll('#form input').forEach(i => i.value = '');
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Evaluasi model{% endblock %}
+{% block content %}
+<section class="card wide">
+  <h1 class="page-h">Evaluasi model</h1>
+  <p class="lead">Akurasi pada data uji (20% data, tidak dipakai saat training): <strong>{{ (metrics.accuracy_test * 100)|round(2) }}%</strong>.</p>
+
+  <h2>Perbandingan algoritma (5-fold cross-validation)</h2>
+  <table class="compact">
+    <thead><tr><th>Algoritma</th><th>Akurasi rata-rata</th><th>Simpangan</th></tr></thead>
+    <tbody>
+    {% for name, v in metrics.comparison.items() %}
+      <tr><td>{{ name }}</td><td>{{ (v.cv_mean * 100)|round(2) }}%</td><td>&plusmn; {{ (v.cv_std * 100)|round(2) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="imgs">
+    <figure><img src="{{ url_for('static', filename='feature_importance.png') }}" alt="Grafik pentingnya fitur"><figcaption>Fitur yang paling memengaruhi prediksi.</figcaption></figure>
+    <figure><img src="{{ url_for('static', filename='confusion_matrix.png') }}" alt="Confusion matrix"><figcaption>Confusion matrix pada data uji: hampir semua tanaman terprediksi benar.</figcaption></figure>
+  </div>
+</section>
+{% endblock %}
